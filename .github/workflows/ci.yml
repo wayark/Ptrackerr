@@ -29,3 +29,53 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter backend typecheck
       - run: pnpm --filter backend test
+
+  image:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/wayark/ptrackerr
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          load: true
+          tags: ptrackerr:test
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      # Same restrictions as compose.yaml, with made-up settings and no network.
+      - name: Start the image
+        run: |
+          docker run --detach --name test --network none --read-only --tmpfs /tmp --cap-drop ALL \
+            --security-opt no-new-privileges --memory 256m --volume data:/data \
+            --env IMAP_USER=test@example.com --env IMAP_APP_PASSWORD=test ptrackerr:test
+          for _ in $(seq 30); do
+            if docker exec test node -e "fetch('http://127.0.0.1:3000/api/parcels').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"; then
+              exit 0
+            fi
+            sleep 1
+          done
+          docker logs test
+          exit 1
+      - uses: docker/login-action@v4
+        if: github.event_name == 'push'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      # The tested image itself is published, not a rebuild.
+      - name: Publish
+        if: github.event_name == 'push'
+        run: |
+          for tag in latest "sha-${GITHUB_SHA::7}"; do
+            docker tag ptrackerr:test "$IMAGE:$tag"
+            docker push "$IMAGE:$tag"
+          done

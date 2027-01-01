@@ -1,0 +1,10 @@
+# Everything is excluded except what the image needs: no secret can slip in.
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!backend/package.json
+!backend/src
+!shared
+**/node_modules
+**/CLAUDE.md

@@ -77,6 +77,10 @@ test('the list hides sent and long delivered parcels, and flags silent ones', as
   assert.deepEqual(list.map((p) => [p.id, p.stale]), [[old, true]])
 })
 
+test('answers the health check', async () => {
+  assert.equal((await setup().call('GET', '/live')).code, 200)
+})
+
 test('refuses requests coming from other websites', async () => {
   const { call, runs } = setup()
   assert.equal((await call('POST', '/sync', undefined, { 'sec-fetch-site': 'cross-site' })).code, 403)

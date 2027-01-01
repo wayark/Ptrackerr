@@ -1,0 +1,31 @@
+services:
+  ptrackerr:
+    image: ghcr.io/wayark/ptrackerr:latest
+    container_name: ptrackerr
+    restart: unless-stopped
+    init: true
+    env_file: .env
+    environment:
+      # Fixed by the image, whatever .env says.
+      HOST: 0.0.0.0
+      PORT: 3000
+      DATABASE_PATH: /data/ptrackerr.sqlite
+    ports:
+      # No login: keep this port on the LAN or VPN, never open it on the router.
+      - "3000:3000"
+    volumes:
+      - data:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    logging:
+      options:
+        max-size: 10m
+        max-file: "3"
+
+volumes:
+  data:

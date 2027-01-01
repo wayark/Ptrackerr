@@ -69,6 +69,12 @@ export function buildServer(db: Database, sync: Sync): FastifyInstance {
     return reply.code(202).send({ syncing: true })
   })
 
+  // For the container health check: touches nothing but this process and the database.
+  app.get('/api/live', () => {
+    db.prepare('SELECT 1').get()
+    return { ok: true }
+  })
+
   app.get('/api/health', async (): Promise<Health> => {
     const mails = db.prepare("SELECT sender, subject, sent_at FROM emails WHERE result IN ('unrecognized', 'failed') ORDER BY sent_at DESC").all()
     return {
