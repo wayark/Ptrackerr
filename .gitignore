@@ -1,0 +1,16 @@
+# Local project docs
+CLAUDE.md
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Dependencies and builds
+node_modules/
+dist/
+
+# Local data
+data/
+*.sqlite*
+*.db*

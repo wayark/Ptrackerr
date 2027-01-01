@@ -1,0 +1,9 @@
+{
+  "name": "ptrackerr",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "spike:gmail": "pnpm --silent --filter backend spike:gmail",
+    "spike:ship24": "pnpm --silent --filter backend spike:ship24"
+  }
+}

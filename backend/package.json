@@ -1,0 +1,19 @@
+{
+  "name": "backend",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "spike:gmail": "node spikes/gmail.ts",
+    "spike:ship24": "node spikes/ship24.ts",
+    "test": "node --test spikes/*.test.ts",
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "imapflow": "^2.16.0",
+    "mailparser": "^3.15.17"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "typescript": "^7.1.2"
+  }
+}
