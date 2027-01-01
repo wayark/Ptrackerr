@@ -4,6 +4,9 @@
   "type": "module",
   "scripts": {
     "spike:gmail": "pnpm --silent --filter backend spike:gmail",
-    "spike:ship24": "pnpm --silent --filter backend spike:ship24"
+    "spike:ship24": "pnpm --silent --filter backend spike:ship24",
+    "ingest": "pnpm --silent --filter backend ingest",
+    "parcels": "pnpm --silent --filter backend parcels",
+    "check": "pnpm --filter backend typecheck && pnpm --filter backend test"
   }
 }
