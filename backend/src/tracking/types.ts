@@ -15,6 +15,8 @@ export interface TrackingResult {
   events: CarrierEvent[]
   /** Identifier to reuse on the next call. */
   remoteId?: string
+  /** YYYY-MM-DD */
+  estimatedDelivery?: string
 }
 
 export interface TrackingRequest {

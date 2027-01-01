@@ -1,0 +1,26 @@
+.stage {
+  /* The library gives each marker its own z-index: keep them from rising above the panels. */
+  isolation: isolate;
+  overflow: hidden;
+}
+/* The part left visible between the panels. */
+.free {
+  position: absolute;
+  inset: 0 var(--detail) 0 var(--menu);
+  pointer-events: none;
+}
+.message {
+  position: absolute;
+  inset: 0 var(--detail) 0 var(--menu);
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  color: var(--dim);
+  text-align: center;
+}
+@media (max-width: 900px) {
+  .stage {
+    flex: none;
+    height: min(100vw, 60vh);
+  }
+}

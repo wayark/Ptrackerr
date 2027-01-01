@@ -1,4 +1,5 @@
-import { databasePath, loadConfig } from './config.ts'
+import { existsSync } from 'node:fs'
+import { APP_DIR, databasePath, loadConfig } from './config.ts'
 import { openDatabase } from './db/index.ts'
 import { buildServer } from './server.ts'
 import { createSync } from './sync.ts'
@@ -6,7 +7,7 @@ import { createSync } from './sync.ts'
 const config = loadConfig()
 const db = openDatabase(databasePath())
 const sync = createSync(db, config)
-const app = buildServer(db, sync)
+const app = buildServer(db, sync, existsSync(APP_DIR) ? APP_DIR : undefined)
 
 await app.listen({ host: config.HOST, port: config.PORT })
 console.log(`Ptrackerr écoute sur http://${config.HOST}:${config.PORT}`)

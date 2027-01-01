@@ -1,3 +1,4 @@
+import fastifyStatic from '@fastify/static'
 import Fastify, { type FastifyInstance } from 'fastify'
 import { createEventSchema, createParcelSchema, updateParcelSchema, type Health } from 'shared'
 import { z, ZodError } from 'zod'
@@ -9,7 +10,16 @@ import { getParcel, listParcels } from './views.ts'
 class NotFound extends Error {}
 const params = z.object({ id: z.coerce.number().int().positive() })
 
-export function buildServer(db: Database, sync: Sync): FastifyInstance {
+const SECURITY_HEADERS = {
+  // Everything comes from this server. The globe library adds its own <style> elements.
+  'content-security-policy':
+    "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+  'x-content-type-options': 'nosniff',
+  'referrer-policy': 'no-referrer',
+}
+
+/** appDir: the built interface, absent in development where Vite serves it. */
+export function buildServer(db: Database, sync: Sync, appDir?: string): FastifyInstance {
   const app = Fastify({ logger: { level: 'warn' }, bodyLimit: 16_384 })
 
   // There is no login, so other websites must not be able to act through my browser.
@@ -18,6 +28,22 @@ export function buildServer(db: Database, sync: Sync): FastifyInstance {
       return reply.code(403).send({ error: 'Requête refusée' })
     }
   })
+
+  app.addHook('onSend', async (request, reply) => {
+    reply.headers(SECURITY_HEADERS)
+    if (request.url.startsWith('/api')) reply.header('cache-control', 'no-store')
+  })
+
+  if (appDir) {
+    void app.register(fastifyStatic, {
+      root: appDir,
+      cacheControl: false,
+      setHeaders: (response, path) => {
+        // Built files have their hash in their name; index.html must always be fresh.
+        response.header('cache-control', path.includes('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache')
+      },
+    })
+  }
 
   app.setErrorHandler((error, _request, reply) => {
     if (error instanceof NotFound) return reply.code(404).send({ error: 'Colis introuvable' })

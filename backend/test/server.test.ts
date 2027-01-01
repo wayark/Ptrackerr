@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { test } from 'node:test'
 import type { ParcelDetail } from 'shared'
 import { openDatabase } from '../src/db/index.ts'
@@ -75,6 +78,25 @@ test('the list hides sent and long delivered parcels, and flags silent ones', as
   const old = applyUpdate(db, { ...update, trackingNumber: 'OLD01', status: 'in_transit' }, mail(25))
   const list = (await call('GET', '/parcels')).body as unknown as ParcelDetail[]
   assert.deepEqual(list.map((p) => [p.id, p.stale]), [[old, true]])
+})
+
+test('serves the interface next to the API', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'app-'))
+  try {
+    mkdirSync(join(dir, 'assets'))
+    writeFileSync(join(dir, 'index.html'), '<title>x</title>')
+    writeFileSync(join(dir, 'assets', 'a.js'), '1')
+    const sync = { supports: () => true } as unknown as Sync
+    const app = buildServer(openDatabase(':memory:'), sync, dir)
+    const page = await app.inject('/')
+    assert.deepEqual([page.statusCode, page.headers['cache-control']], [200, 'no-cache'])
+    assert.match(String(page.headers['content-security-policy']), /default-src 'self'/)
+    assert.match(String((await app.inject('/assets/a.js')).headers['cache-control']), /immutable/)
+    assert.equal((await app.inject('/api/parcels')).headers['cache-control'], 'no-store')
+    assert.equal((await app.inject('/../package.json')).statusCode, 404)
+  } finally {
+    rmSync(dir, { recursive: true })
+  }
 })
 
 test('answers the health check', async () => {

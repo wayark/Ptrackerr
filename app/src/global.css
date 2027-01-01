@@ -1,0 +1,81 @@
+:root {
+  --bg: #090d0b;
+  /* Light enough for the stars to show through the panels. The shadow keeps text readable over grey land. */
+  --glass: blur(2.5px);
+  --veil: rgb(5 8 6 / 20%);
+  --halo: 0 0 3px #050806, 0 0 6px #050806, 0 0 10px #050806;
+  --edge: rgb(255 255 255 / 45%);
+  --raised: rgb(255 255 255 / 7%);
+  --line: rgb(255 255 255 / 16%);
+  --text: #dde6e0;
+  --dim: #b4c0b8;
+  --action: #ffb02e;
+  --moving: #5fe38f;
+  --done: #a9c9b2;
+  --problem: #ff7d6b;
+  color-scheme: dark;
+  scrollbar-color: var(--line) transparent;
+  font-family: 'Jersey 15', ui-monospace, monospace;
+  /* A pixel font needs room to stay readable. */
+  font-size: 20px;
+  line-height: 1.15;
+  color: var(--text);
+  background: var(--bg);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+/* One backdrop for the whole page: it runs behind the globe and shows through the panels. */
+body::before {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  content: '';
+  background: radial-gradient(circle at 50% 45%, #0d1611, var(--bg) 75%);
+}
+
+h1, h2, h3, p, ul, ol, dl, dd {
+  margin: 0;
+  padding: 0;
+  font-weight: 400;
+}
+
+ul, ol {
+  list-style: none;
+}
+
+button, input, select {
+  font: inherit;
+  color: inherit;
+}
+
+button, select {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+a {
+  color: var(--moving);
+}
+
+:focus-visible {
+  outline: 2px solid var(--action);
+  outline-offset: 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

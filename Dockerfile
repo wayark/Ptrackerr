@@ -1,18 +1,28 @@
-FROM node:24-slim AS build
+FROM node:24-slim AS base
 WORKDIR /app
 # Same version as "packageManager" in package.json.
 RUN npm install --global pnpm@12.29.0
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY backend/package.json backend/
 COPY shared/package.json shared/
-RUN pnpm install --frozen-lockfile --prod
+COPY app/package.json app/
+
+FROM base AS app
+RUN pnpm install --frozen-lockfile --filter app...
+COPY shared shared
+COPY app app
+RUN pnpm --filter app build
+
+FROM base AS backend
+RUN pnpm install --frozen-lockfile --prod --filter backend...
 COPY shared shared
 COPY backend/src backend/src
 
 FROM node:24-slim
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000 DATABASE_PATH=/data/ptrackerr.sqlite
 WORKDIR /app
-COPY --from=build /app ./
+COPY --from=backend /app ./
+COPY --from=app /app/app/dist app/dist
 # A named volume mounted here inherits this owner.
 RUN mkdir /data && chown node:node /data
 USER node

@@ -1,0 +1,43 @@
+/* Plain CSS: these elements are created outside React, for the globe. */
+.marker {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 6px;
+  font: inherit;
+  color: var(--tone);
+  background: none;
+  border: 0;
+  /* The square itself sits on the place; the text hangs on its right. */
+  position: absolute;
+  top: -12px;
+  left: -12px;
+  white-space: nowrap;
+}
+.marker::before {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  content: '';
+  background: var(--tone);
+  outline: 2px solid #090d0b;
+}
+.marker[data-kind='step']::before {
+  width: 6px;
+  height: 6px;
+  margin: 3px;
+  background: var(--text);
+}
+.marker[data-precision='country']::before {
+  background: #090d0b;
+  outline: 2px solid var(--tone);
+  outline-offset: -2px;
+}
+.marker span {
+  padding: 1px 6px;
+  color: var(--text);
+  background: #090d0b;
+}
+button.marker {
+  cursor: pointer;
+}

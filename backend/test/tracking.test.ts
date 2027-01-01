@@ -110,6 +110,29 @@ test('Ship24: registers only when needed, allowed and within the quota', async (
   }
 })
 
+test('Ship24: the estimated day is kept until the parcel arrives', async () => {
+  const day = async (estimatedDeliveryDate: string | null) => {
+    const fake = async () =>
+      Response.json({ data: { trackings: [{ tracker: { trackerId: 't1' }, shipment: { delivery: { estimatedDeliveryDate } }, events: [] }] } })
+    const result = await createShip24('key', undefined, fake as typeof fetch).track({ number: 'N1', carrier: null, remoteId: 't1', mayRegister: false })
+    return result.estimatedDelivery
+  }
+  assert.equal(await day('2026-12-18T23:52:02.000Z'), '2026-12-18')
+  assert.equal(await day(null), undefined)
+
+  const db = openDatabase(':memory:')
+  const id = applyUpdate(db, update({ trackingNumber: 'N1', status: 'in_transit' }), at(18))
+  const estimate = () => getParcel(db, id, () => true)!.estimatedDelivery
+  const answer = (estimatedDelivery?: string): TrackingProvider => ({
+    id: 'fake', supports: () => true, track: async () => ({ events: [event(19)], estimatedDelivery }),
+  })
+  assert.equal(estimate(), null)
+  await refreshDue(db, [answer('2026-12-22')], NOW)
+  assert.equal(estimate(), '2026-12-22')
+  applyUpdate(db, update({ trackingNumber: 'N1', status: 'available_for_pickup' }), at(21))
+  assert.equal(estimate(), null)
+})
+
 test('Cainiao', () => {
   const step = (time: number, actionCode: string, standerdDesc: string) => ({ time, actionCode, standerdDesc, desc: '' })
   const events = parseCainiao({

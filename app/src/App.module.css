@@ -1,0 +1,45 @@
+.app {
+  /* Space taken by the panels, which the globe also needs to centre itself. */
+  --menu: 320px;
+  --detail: 360px;
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--menu) minmax(0, 1fr) var(--detail);
+  height: 100vh;
+}
+/* The globe fills the page, behind the panels. */
+.app > main {
+  position: absolute;
+  inset: 0;
+}
+.app > nav {
+  z-index: 1;
+  grid-column: 1;
+  grid-row: 1;
+  border-right: 1px solid var(--edge);
+}
+.app > aside {
+  z-index: 1;
+  grid-column: 3;
+  grid-row: 1;
+  border-left: 1px solid var(--edge);
+}
+@media (max-width: 1200px) {
+  .app {
+    --menu: 280px;
+    --detail: 300px;
+  }
+}
+/* Small screens: globe, then the opened parcel, then the list. */
+@media (max-width: 900px) {
+  .app {
+    --menu: 0px;
+    --detail: 0px;
+    display: flex;
+    flex-direction: column;
+    height: auto;
+  }
+  .app > main { position: relative; order: 1; }
+  .app > aside { order: 2; border: 0; border-top: 1px solid var(--edge); }
+  .app > nav { order: 3; border: 0; border-top: 1px solid var(--edge); }
+}

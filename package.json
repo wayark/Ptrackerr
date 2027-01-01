@@ -7,6 +7,9 @@
     "node": ">=24"
   },
   "scripts": {
+    "app": "pnpm --filter app dev",
+    "demo": "pnpm --filter app demo",
+    "build": "pnpm --filter app build",
     "start": "pnpm --silent --filter backend start",
     "dev": "pnpm --silent --filter backend dev",
     "sync": "pnpm --silent --filter backend sync",
@@ -14,6 +17,6 @@
     "spike:ship24": "pnpm --silent --filter backend spike:ship24",
     "ingest": "pnpm --silent --filter backend ingest",
     "parcels": "pnpm --silent --filter backend parcels",
-    "check": "pnpm --filter backend typecheck && pnpm --filter backend test"
+    "check": "pnpm -r typecheck && pnpm -r test"
   }
 }

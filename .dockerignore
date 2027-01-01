@@ -6,5 +6,11 @@
 !backend/package.json
 !backend/src
 !shared
+!app/package.json
+!app/tsconfig.json
+!app/vite.config.ts
+!app/index.html
+!app/public
+!app/src
 **/node_modules
 **/CLAUDE.md

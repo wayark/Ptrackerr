@@ -54,6 +54,8 @@ export interface Parcel {
   updatedAt: string
   /** No news for a long time: probably received without any confirmation. */
   stale: boolean
+  /** YYYY-MM-DD, only when the carrier announces it and the parcel is still on its way. */
+  estimatedDelivery: string | null
   trackingNumbers: TrackingNumber[]
   actions: RequiredAction[]
   lastEvent: ParcelEvent | null

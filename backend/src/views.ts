@@ -64,6 +64,10 @@ export function getParcel(db: Database, id: number, supports: Supports, now = Da
     status: p.status as Status,
     updatedAt: p.updated_at as string,
     stale: p.status !== 'delivered' && now - Date.parse(p.updated_at as string) > STALE_AFTER,
+    estimatedDelivery:
+      p.status === 'delivered' || p.status === 'available_for_pickup'
+        ? null
+        : (numbers.map((n) => n.estimated_delivery as string | null).filter((d) => d !== null).sort().at(-1) ?? null),
     trackingNumbers: numbers.map(
       (n): TrackingNumber => ({
         number: n.number as string,

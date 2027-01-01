@@ -48,6 +48,7 @@ export async function refreshDue(db: Database, providers: TrackingProvider[], no
     `UPDATE tracking_numbers SET checked_at = ?, next_check_at = ?, failures = ?, problem = ?, remote_id = COALESCE(?, remote_id)
      WHERE number = ?`,
   )
+  const estimate = db.prepare('UPDATE tracking_numbers SET estimated_delivery = ? WHERE number = ?')
   const later = (ms: number) => new Date(now.getTime() + ms).toISOString()
 
   for (const item of due) {
@@ -63,6 +64,7 @@ export async function refreshDue(db: Database, providers: TrackingProvider[], no
       transaction(db, () => {
         saveEvents(db, item.parcel_id, item.number, result.events)
         settle(db, item.parcel_id)
+        estimate.run(result.estimatedDelivery ?? null, item.number)
         done.run(now.toISOString(), later(CHECK_EVERY), 0, null, result.remoteId ?? null, item.number)
       })
     } catch (error) {

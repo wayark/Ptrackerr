@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url'
 import { z } from 'zod'
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url))
+export const APP_DIR = `${ROOT}app/dist`
 
 /** An empty line in .env means "not set". */
 const optional = z.string().optional().transform((v) => v?.trim() || undefined)

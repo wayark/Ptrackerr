@@ -15,7 +15,13 @@ const eventSchema = z.object({
 type Ship24Event = z.infer<typeof eventSchema>
 
 const trackingsSchema = z.object({
-  trackings: z.array(z.object({ tracker: z.object({ trackerId: z.string() }), events: z.array(eventSchema).nullish() })),
+  trackings: z.array(
+    z.object({
+      tracker: z.object({ trackerId: z.string() }),
+      shipment: z.object({ delivery: z.object({ estimatedDeliveryDate: z.string().nullish() }).nullish() }).nullish(),
+      events: z.array(eventSchema).nullish(),
+    }),
+  ),
 })
 const quotasSchema = z.object({
   quotas: z.array(
@@ -142,7 +148,12 @@ export function createShip24(apiKey: string, postcode: string | undefined, reque
         }))
       }
       const best = trackings.toSorted((a, b) => (b.events?.length ?? 0) - (a.events?.length ?? 0))[0]
-      return { events: parseShip24(best?.events ?? []), remoteId: best?.tracker.trackerId }
+      return {
+        events: parseShip24(best?.events ?? []),
+        remoteId: best?.tracker.trackerId,
+        // Local time wrongly marked as UTC: only the day is reliable.
+        estimatedDelivery: /^\d{4}-\d{2}-\d{2}/.exec(best?.shipment?.delivery?.estimatedDeliveryDate ?? '')?.[0],
+      }
     },
   }
 }
