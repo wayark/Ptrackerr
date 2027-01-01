@@ -3,6 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "start": "pnpm --silent --filter backend start",
+    "dev": "pnpm --silent --filter backend dev",
+    "sync": "pnpm --silent --filter backend sync",
     "spike:gmail": "pnpm --silent --filter backend spike:gmail",
     "spike:ship24": "pnpm --silent --filter backend spike:ship24",
     "ingest": "pnpm --silent --filter backend ingest",

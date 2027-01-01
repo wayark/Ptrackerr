@@ -1,16 +1,6 @@
-export type Status =
-  | 'announced'
-  | 'in_transit'
-  | 'customs'
-  | 'out_for_delivery'
-  | 'available_for_pickup'
-  | 'delivered'
-  | 'exception'
-  | 'unknown'
+import type { ActionType, Status } from 'shared'
 
 export type Carrier = 'cainiao' | 'chronopost' | 'colissimo' | 'dhl' | 'mondialrelay' | 'amazon'
-
-export type ActionType = 'pickup' | 'customs' | 'address'
 
 export interface ExtractedAction {
   type: ActionType

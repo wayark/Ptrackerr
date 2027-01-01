@@ -1,5 +1,6 @@
+import type { Status } from 'shared'
 import type { Database } from './db/index.ts'
-import type { ParcelUpdate, Status } from './extract/types.ts'
+import type { ParcelUpdate } from './extract/types.ts'
 
 interface Context {
   occurredAt: string
@@ -27,15 +28,43 @@ function findParcel(db: Database, update: ParcelUpdate): number | undefined {
   return row?.id as number | undefined
 }
 
-/** Latest known status; a delivered parcel stays delivered. */
+/** Latest known status. A delivered parcel stays delivered, unless I say otherwise afterwards. */
 export function computeStatus(db: Database, parcelId: number): Status {
   const row = db
     .prepare(
-      `SELECT status FROM tracking_events WHERE parcel_id = ? AND status IS NOT NULL
-       ORDER BY status = 'delivered' DESC, occurred_at DESC, id DESC LIMIT 1`,
+      `SELECT status FROM tracking_events e WHERE parcel_id = ?1 AND status IS NOT NULL
+       ORDER BY
+         source = 'manual' AND occurred_at > COALESCE(
+           (SELECT MAX(occurred_at) FROM tracking_events WHERE parcel_id = ?1 AND status = 'delivered' AND source <> 'manual'), '9') DESC,
+         status = 'delivered' AND source <> 'manual' DESC,
+         occurred_at DESC, id DESC
+       LIMIT 1`,
     )
     .get(parcelId)
   return (row?.status as Status | undefined) ?? 'unknown'
+}
+
+/** Brings the status, the date and the actions in line with the events. */
+export function settle(db: Database, parcelId: number): void {
+  const status = computeStatus(db, parcelId)
+  db.prepare(
+    `UPDATE parcels SET status = ?2,
+       updated_at = COALESCE((SELECT MAX(occurred_at) FROM tracking_events WHERE parcel_id = ?1), updated_at)
+     WHERE id = ?1`,
+  ).run(parcelId, status)
+  if (status === 'delivered') {
+    db.prepare(
+      'UPDATE required_actions SET done_at = (SELECT updated_at FROM parcels WHERE id = ?1) WHERE parcel_id = ?1 AND done_at IS NULL',
+    ).run(parcelId)
+    return
+  }
+  // The carrier is moving the parcel again, so the address question is settled.
+  db.prepare(
+    `UPDATE required_actions AS a SET done_at = e.at
+     FROM (SELECT MAX(occurred_at) AS at FROM tracking_events
+           WHERE parcel_id = ?1 AND status IN ('out_for_delivery', 'available_for_pickup')) AS e
+     WHERE a.parcel_id = ?1 AND a.type = 'address' AND a.done_at IS NULL AND e.at > a.requested_at`,
+  ).run(parcelId)
 }
 
 function updateActions(db: Database, parcelId: number, update: ParcelUpdate, context: Context): void {
@@ -54,15 +83,11 @@ function updateActions(db: Database, parcelId: number, update: ParcelUpdate, con
       context.trusted ? 0 : 1, context.occurredAt,
     )
   }
-  if (!context.trusted) return
-  const close = (type: string) =>
-    db
-      .prepare('UPDATE required_actions SET done_at = ? WHERE parcel_id = ? AND type = ? AND done_at IS NULL AND requested_at <= ?')
-      .run(context.occurredAt, parcelId, type, context.occurredAt)
-  if (update.resolves) close(update.resolves)
-  if (update.status === 'delivered') ['pickup', 'customs', 'address'].forEach(close)
-  // The carrier is moving the parcel again, so the address question is settled.
-  if (update.status === 'out_for_delivery' || update.status === 'available_for_pickup') close('address')
+  if (update.resolves && context.trusted) {
+    db.prepare('UPDATE required_actions SET done_at = ?1 WHERE parcel_id = ?2 AND type = ?3 AND done_at IS NULL AND requested_at <= ?1').run(
+      context.occurredAt, parcelId, update.resolves,
+    )
+  }
 }
 
 export function applyUpdate(db: Database, update: ParcelUpdate, context: Context): number {
@@ -80,18 +105,18 @@ export function applyUpdate(db: Database, update: ParcelUpdate, context: Context
   }
   db.prepare(
     'INSERT INTO tracking_events (parcel_id, source, occurred_at, status, description) VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING',
-  ).run(id, context.source, context.occurredAt, update.status ?? null, update.description)
+    // An unverified sender may not change the status.
+  ).run(id, context.source, context.occurredAt, context.trusted ? (update.status ?? null) : null, update.description)
   updateActions(db, id, update, context)
   // Existing values win, so that a label typed by hand is never overwritten.
   db.prepare(
     `UPDATE parcels SET
        direction = CASE WHEN ? = 'outgoing' THEN 'outgoing' ELSE direction END,
-       label = COALESCE(label, ?), merchant = COALESCE(merchant, ?), order_number = COALESCE(order_number, ?),
-       status = ?, updated_at = MAX(updated_at, ?)
+       label = COALESCE(label, ?), merchant = COALESCE(merchant, ?), order_number = COALESCE(order_number, ?)
      WHERE id = ?`,
   ).run(
-    update.direction, update.label ?? null, update.merchant ?? null, update.orderNumber ?? null,
-    computeStatus(db, id), context.occurredAt, id,
+    update.direction, update.label ?? null, update.merchant ?? null, update.orderNumber ?? null, id,
   )
+  settle(db, id)
   return id
 }

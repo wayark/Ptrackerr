@@ -1,5 +1,5 @@
 import { parseArgs } from 'node:util'
-import { databasePath, mailConfig } from '../config.ts'
+import { databasePath, loadConfig } from '../config.ts'
 import { openDatabase } from '../db/index.ts'
 import { ingest } from '../ingest.ts'
 import { withMailbox } from '../mail/imap.ts'
@@ -7,7 +7,7 @@ import { withMailbox } from '../mail/imap.ts'
 const { values } = parseArgs({ options: { retry: { type: 'boolean', default: false } } })
 
 try {
-  const config = mailConfig()
+  const config = loadConfig()
   const db = openDatabase(databasePath())
   const since = new Date(Date.now() - config.MAIL_LOOKBACK_DAYS * 86_400_000)
   const report = await withMailbox(

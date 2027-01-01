@@ -1,6 +1,7 @@
 import type { Mail } from '../mail/parse.ts'
 import { addDays, parseDayMonth, parseLongDate } from './dates.ts'
-import type { Extraction, ParcelUpdate, Status } from './types.ts'
+import type { Status } from 'shared'
+import type { Extraction, ParcelUpdate } from './types.ts'
 
 type Rule = (mail: Mail) => Extraction
 

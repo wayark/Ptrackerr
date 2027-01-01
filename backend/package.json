@@ -3,6 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "start": "node src/main.ts",
+    "dev": "node --watch src/main.ts",
+    "sync": "node src/cli/sync.ts",
     "ingest": "node src/cli/ingest.ts",
     "parcels": "node src/cli/parcels.ts",
     "spike:gmail": "node spikes/gmail.ts",
@@ -11,9 +14,11 @@
     "typecheck": "tsc"
   },
   "dependencies": {
+    "fastify": "^5.12.10",
     "html-to-text": "^10.0.1",
     "imapflow": "^2.16.0",
     "mailparser": "^3.15.17",
+    "shared": "workspace:*",
     "zod": "^4.6.7"
   },
   "devDependencies": {
